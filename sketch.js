@@ -1,53 +1,37 @@
+
+let player;
+let platforms = [];
+
 function setup() {
     createCanvas(600, 600);
-    player = new Player(width / 2, height / 2);
+
+    player = new Player(300, 450);
+
+    platforms.push(new Platform(275, 550, "normal"));
+    platforms.push(new Platform(200, 440, "moving"));
+    platforms.push(new Platform(350, 330, "breaking"));
+    platforms.push(new Platform(250, 220, "normal"));
+    platforms.push(new Platform(150, 110, "moving"));
 }
 
 function draw() {
     background(220);
 
     player.update();
+
+    for (let platform of platforms) {
+        platform.update();
+        platform.checkCollision(player);
+        platform.draw();
+    }
+
     player.draw();
-}
 
-class Player {
-    constructor(x, y) {
-        this.x = x;
-        this.y = y;
-        this.speed = 4;
-        this.size = 30;
-    }
+    if (player.y > height) {
+        player = new Player(300, 450);
 
-    update() {
-        let mvmt = createVector(0, 0);
-
-        if (keyIsDown(65)) {
-            mvmt.x -= 1;
+        for (let platform of platforms) {
+            platform.broken = false;
         }
-
-        if (keyIsDown(68)) {
-            mvmt.x += 1;
-        }
-
-        if (keyIsDown(87)) {
-            mvmt.y -= 1;
-        }
-
-        if (keyIsDown(83)) {
-            mvmt.y += 1;
-        }
-
-        mvmt.setMag(this.speed);
-
-        this.x += mvmt.x;
-        this.y += mvmt.y;
-
-        this.x = constrain(this.x, 0, width - this.size);
-        this.y = constrain(this.y, 0, height - this.size);
-    }
-
-    draw() {
-        fill(255, 0, 0);
-        rect(this.x, this.y, this.size);
     }
 }
