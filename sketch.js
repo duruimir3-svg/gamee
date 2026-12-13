@@ -1,4 +1,4 @@
-//
+
 
 let player;
 let platforms = [];
@@ -8,12 +8,12 @@ let climbed = 0;        // how far the camera has scrolled up
 let score = 0;
 let highScore = 0;
 let isNewRecord = false;
-let topPlatformY;       // y of the highest platform created so far
-let lastSafeX;          // x of the last safe platform created
+let topPlatformY;       
+let lastSafeX;          
 
-const MAX_SIDE_STEP = 200; // max sideways distance 
-
-const SCROLL_LINE = 0.4;   // 
+const PLATFORM_WIDTH = 80;   
+const MAX_SIDE_STEP = 180;  
+const SCROLL_LINE = 0.4;     
 
 function setup() {
     createCanvas(600, 600);
@@ -46,13 +46,13 @@ function keyPressed() {
         }
     }
 
-    // stop SPACE and arrow keys from scrolling the web page
+    // stop SPACE and arrow keys from scrolling
     if (key === " " || keyCode === LEFT_ARROW || keyCode === RIGHT_ARROW) {
         return false;
     }
 }
 
-// game flow 
+//  game flow
 
 function startGame() {
     resetGame();
@@ -60,14 +60,14 @@ function startGame() {
 }
 
 function resetGame() {
-    player = new Player(width / 2 - 15, height - 120);
+    player = new Player(width / 2 - 20, height - 120);
     platforms = [];
     climbed = 0;
     score = 0;
     isNewRecord = false;
 
-    // a safe platform
-    const first = new Platform(width / 2 - PLATFORM_W / 2, height - 40);
+    // a safe platform 
+    const first = new Platform(width / 2 - PLATFORM_WIDTH / 2, height - 40, "normal");
     platforms.push(first);
     topPlatformY = first.y;
     lastSafeX = first.x;
@@ -83,13 +83,10 @@ function updateGame() {
         p.update();
     }
 
-    // collision
+    // checkCollision() makes the player jump and breaks breaking platforms
     for (const p of platforms) {
-        if (p.isLandedOn(player)) {
-            const bounced = p.onLand(player);
-            if (bounced) {
-                break;
-            }
+        if (p.checkCollision(player)) {
+            break;
         }
     }
 
@@ -99,19 +96,19 @@ function updateGame() {
         const dy = line - player.y;
         player.y = line;
         for (const p of platforms) {
-            p.scroll(dy);
+            p.y += dy;
         }
         topPlatformY += dy;
-        scrollStars(dy);
+        scrollBackground(dy);
         climbed += dy;
         score = floor(climbed / 10);
     }
 
-    // remove old platforms and add new ones 
-    platforms = platforms.filter((p) => !p.isOffScreen());
+    // remove broken platforms and the ones below the screen,  add new ones at the top
+    platforms = platforms.filter((p) => !p.broken && p.y < height + 20);
     generatePlatforms();
 
-    // lose 
+    // lose when falling off 
     if (player.y > height) {
         endGame();
     }
@@ -134,53 +131,45 @@ function drawGame() {
     player.draw();
 }
 
-// platform generation
+// ---------- platform generation 
 
 // 0 at the start, 1 after climbing
 function difficulty() {
     return min(climbed / 15000, 1);
 }
 
-// creates platforms until   filled
+// creates platforms until the screen above is filled
 function generatePlatforms() {
     while (topPlatformY > -30) {
         const d = difficulty();
 
         // the gap grows with difficulty 
-        const gap = random(45 + d * 25, 75 + d * 25);
+        const gap = random(50 + d * 30, 80 + d * 40);
         const y = topPlatformY - gap;
 
-        // the main platform safe to land on
-        platforms.push(createSafePlatform(y, d));
+        // 
+        const x = constrain(lastSafeX + random(-MAX_SIDE_STEP, MAX_SIDE_STEP), 0, width - PLATFORM_WIDTH);
+        platforms.push(new Platform(x, y, "normal"));
+        lastSafeX = x;
 
-        // a trap
-        if (random() < 0.12 + d * 0.25) {
-            const bx = random(0, width - PLATFORM_W);
-            platforms.push(new BreakingPlatform(bx, y + gap / 2));
+        // 
+        if (climbed > 300 && random() < 0.25 + d * 0.35) {
+            const ex = random(0, width - PLATFORM_WIDTH);
+            const type = random() < 0.5 ? "moving" : "breaking";
+            const extra = new Platform(ex, y + gap / 2, type);
+            extra.speed = random(1, 2.5) * random([-1, 1]);   // different speed and direction
+            platforms.push(extra);
         }
 
         topPlatformY = y;
     }
 }
 
-function createSafePlatform(y, d) {
-    // keep each step  reach sideways 
-    const x = constrain(lastSafeX + random(-MAX_SIDE_STEP, MAX_SIDE_STEP), 0, width - PLATFORM_W);
-    lastSafeX = x;
-    const movingChance = 0.1 + d * 0.35;
-
-    if (climbed > 300 && random() < movingChance) {
-        const axis = random() < 0.7 ? "x" : "y";
-        return new MovingPlatform(x, y, axis);
-    }
-    return new Platform(x, y);
-}
-
-//high score (saved in the browser)
+//high score 
 
 function loadHighScore() {
     try {
-        return Number(localStorage.getItem("spaceJumpHighScore")) || 0;
+        return Number(localStorage.getItem("tigerJumpHighScore")) || 0;
     } catch (e) {
         return 0;
     }
@@ -188,8 +177,8 @@ function loadHighScore() {
 
 function saveHighScore(value) {
     try {
-        localStorage.setItem("spaceJumpHighScore", value);
+        localStorage.setItem("tigerJumpHighScore", value);
     } catch (e) {
-       
+        
     }
 }
